@@ -16,3 +16,4 @@ __main__.spec
 rephile.spec
 *~
 *.png
+.kata.local.toml
