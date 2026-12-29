@@ -67,6 +67,7 @@ def make(paths, nproc=1):
 import rephile.paths as rpaths
 import rephile.attrs as rattrs
 import rephile.thumbs as rthumbs
+import rephile.phashes as rphashes
 
 def fresh(session, paths, nproc=1):
     '''
@@ -94,13 +95,17 @@ def fresh(session, paths, nproc=1):
         htod[sha] = dig
         fresh_objs.append(dig)
 
-        # Attribute and Thumb are based on content
+        # Attributes, thumbnails and perceptual hashes depend on content.
         attrs = rattrs.make_some([(path, sha)])
         fresh_objs += attrs
-        thumbs = rthumbs.make_some([(path, sha)])
-        fresh_objs += thumbs
+        try:
+            fresh_objs += rthumbs.make_some([(path, sha)])
+        except rphashes.IMAGE_ERRORS:
+            pass
+        fresh_objs += rphashes.make_some([(path, sha)])
 
     if fresh_objs:
+        Phash.__table__.create(session.connection(), checkfirst=True)
         session.add_all(fresh_objs)
         session.flush()             # to resolve fresh ids
 

@@ -11,6 +11,7 @@ from rephile.jobs import pmap, pmapgroup
 import rephile.files
 import rephile.digest
 import rephile.tags
+import rephile.phashes
 
 class Rephile:
 
@@ -47,6 +48,15 @@ class Rephile:
                 continue
             ret.append((filename, kind.lower()[:3], rephile.files.phash(filename, kind)))
         return ret
+
+    def backfill_phashes(self, kind="all", force=False):
+        return rephile.phashes.backfill(self.session, kind, force)
+
+    def like_hash(self, target_hash, kind="perceptual", threshold=10):
+        return rephile.phashes.like_hash(self.session, target_hash, kind, threshold)
+
+    def like_image(self, path, kind="perceptual", threshold=10):
+        return rephile.phashes.like_image(self.session, path, kind, threshold)
 
     def hashsize(self, files):
         'Return (hash,size) tuples for files'

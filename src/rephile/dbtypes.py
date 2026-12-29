@@ -33,7 +33,15 @@ class Digest(Base):
     attrs = relationship("Attribute", backref="digest")
     paths = relationship("Path", backref="digest")
     thumbs = relationship("Thumb", backref="digest")
+    phashes = relationship("Phash", backref="digest")
     
+    def find_phash(self, kind):
+        from rephile.phashes import normalize_kind
+        kind = normalize_kind(kind)
+        for row in self.phashes:
+            if row.kind == kind:
+                return row
+
     def tags(self):
         return [x.head for x in self.tag_edges]
 
@@ -70,6 +78,18 @@ class Digest(Base):
         for one in self.thumbs:
             if fdsize == one.fdsize:
                 return one
+
+class Phash(Base):
+    __tablename__ = "phash"
+
+    id = Column(Integer, primary_key=True)
+    digest_id = Column(String, ForeignKey("digest.id"), nullable=False)
+    kind = Column(String, nullable=False)
+    value = Column(String, nullable=False)
+
+    __table_args__ = (UniqueConstraint('digest_id', 'kind',
+                                       name='_digest_kind_uc'),)
+
 
 class Tag(Base):
     '''

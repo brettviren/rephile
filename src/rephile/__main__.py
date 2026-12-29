@@ -9,6 +9,7 @@ import click
 import functools
 
 from rephile import Rephile
+from rephile.phashes import KINDS
 
 
 cmddef = dict(context_settings=dict(help_option_names=['-h', '--help']))
@@ -54,6 +55,57 @@ def cmd_phash(ctx, kind, files):
     for fname, kind, phash in ctx.obj.phash(files, kind):
         print(fname, kind, str(phash))
 
+
+kind_help = "Hash algorithm (or first three letters): " + ", ".join(KINDS)
+
+
+@cli.command("phash-backfill")
+@click.option("-k", "--kind", default="all", show_default=True, help=kind_help)
+@click.option("-F", "--force", is_flag=True, help="Recompute existing hashes")
+@click.pass_obj
+def phash_backfill(rep, kind, force):
+    'Compute missing perceptual hashes for cached files.'
+    try:
+        count = rep.backfill_phashes(kind, force)
+    except ValueError as err:
+        raise click.ClickException(str(err)) from err
+    click.echo(f"{count} hashes written")
+
+
+def similarity_options(func):
+    func = click.option("-k", "--kind", default="perceptual",
+                        show_default=True, help=kind_help)(func)
+    return click.option("-t", "--threshold", type=click.FloatRange(min=0),
+                        default=10, show_default=True,
+                        help="Maximum distance, inclusive")(func)
+
+
+def show_matches(search, target, kind, threshold):
+    try:
+        matches = search(target, kind, threshold)
+    except (ValueError, OSError) as err:
+        raise click.ClickException(str(err)) from err
+    for dist, dig in matches:
+        path = min((p.id for p in dig.paths), default="")
+        click.echo(f"{dist} {dig.id} {path}".rstrip())
+
+
+@cli.command("like-image")
+@click.argument("image", type=click.Path(exists=True, dir_okay=False))
+@similarity_options
+@click.pass_obj
+def like_image(rep, image, kind, threshold):
+    'List cached images similar to IMAGE, closest first.'
+    show_matches(rep.like_image, image, kind, threshold)
+
+
+@cli.command("like-hash")
+@click.argument("target_hash")
+@similarity_options
+@click.pass_obj
+def like_hash(rep, target_hash, kind, threshold):
+    'List cached images similar to TARGET_HASH, closest first.'
+    show_matches(rep.like_hash, target_hash, kind, threshold)
 
 
 @cli.command("hashsize")
